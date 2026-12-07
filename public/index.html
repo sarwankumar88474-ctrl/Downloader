@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>ClipConvert — Media converter</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui;background:#0b1020;color:#eef2ff}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#293d70 0,transparent 55%),#0b1020}.wrap{max-width:760px;margin:auto;padding:48px 20px}.brand{font-weight:800;letter-spacing:.4px;font-size:20px}.brand span{color:#8ba8ff}.hero{text-align:center;margin:68px 0 32px}.pill{display:inline-block;border:1px solid #34466e;color:#a9bcff;border-radius:30px;padding:7px 12px;font-size:12px}.hero h1{font-size:clamp(36px,7vw,56px);line-height:1.04;margin:20px 0 14px;letter-spacing:-2px}.hero p{color:#aab4cc;line-height:1.6}.panel{background:#151d31;border:1px solid #293550;border-radius:22px;padding:24px;box-shadow:0 20px 60px #0005}.label{display:block;font-size:13px;color:#b7c2d9;margin:16px 0 8px}input,select{width:100%;padding:14px;border-radius:11px;border:1px solid #394762;background:#0d1527;color:#fff;font:inherit}input[type=file]{padding:12px}.formats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.format{border:1px solid #3a4966;border-radius:12px;padding:14px;cursor:pointer}.format:has(input:checked){border-color:#91aaff;background:#202d4a}.format input{width:auto;margin-right:8px;accent-color:#91aaff}.format small{display:block;color:#aab4cc;margin:6px 0 0 24px}.btn{width:100%;border:0;border-radius:12px;padding:15px;margin-top:20px;background:linear-gradient(100deg,#688bff,#9a78ff);font-weight:750;font-size:15px;color:white;cursor:pointer}.btn:disabled{opacity:.55;cursor:wait}.status{margin-top:16px;color:#b8c7e8;font-size:14px;min-height:22px}.note{font-size:12px;color:#9ca9c3;line-height:1.6;margin-top:18px}.preview{margin-top:20px;display:none}.preview iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}.foot{text-align:center;color:#77839e;font-size:12px;margin:26px 0}@media(max-width:520px){.wrap{padding:28px 14px}.hero{margin:50px 0 26px}.panel{padding:18px}}
+</style></head>
+<body><main class="wrap">
+<div class="brand">◈ Clip<span>Convert</span></div>
+<header class="hero"><div class="pill">SIMPLE · PRIVATE · FAST</div><h1>Your media,<br>your format.</h1><p>Convert media you own or have permission to use into MP4 video or MP3 audio.</p></header>
+<section class="panel">
+<label class="label" for="youtube">YouTube link (optional preview)</label><input id="youtube" type="url" placeholder="https://www.youtube.com/watch?v=…"><div class="preview" id="preview"></div>
+<label class="label" for="media">Choose an authorized media file</label><input id="media" type="file" accept="video/mp4,video/quicktime,video/webm,audio/mpeg,audio/wav,audio/mp4">
+<label class="label">Output format</label><div class="formats">
+<label class="format"><input type="radio" name="format" value="mp4" checked> MP4 <small>Video + audio</small></label>
+<label class="format"><input type="radio" name="format" value="mp3"> MP3 <small>Audio only</small></label>
+</div>
+<button class="btn" id="convert">Convert & download</button><div class="status" id="status" role="status"></div>
+<p class="note">Maximum upload: 500 MB. YouTube links are shown as previews only; this app does not extract or download YouTube streams. Only convert content you own or are authorized to use. Uploaded files are processed temporarily and removed after conversion.</p>
+</section><div class="foot">ClipConvert · Use media responsibly</div></main>
+<script>
+const link=document.querySelector("#youtube"), preview=document.querySelector("#preview"), status=document.querySelector("#status"), button=document.querySelector("#convert");
+function videoId(value){try{const u=new URL(value);if(u.hostname==="youtu.be")return u.pathname.slice(1);if(u.hostname.endsWith("youtube.com"))return u.searchParams.get("v")||u.pathname.split("/").filter(Boolean).pop();}catch{}return null}
+link.addEventListener("change",()=>{const id=videoId(link.value);if(id&&/^[\w-]{11}$/.test(id)){preview.style.display="block";preview.innerHTML='<iframe title="YouTube preview" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'" allowfullscreen></iframe>';}else{preview.style.display="none";preview.replaceChildren();if(link.value)status.textContent="Enter a valid YouTube video URL.";}})
+button.addEventListener("click",async()=>{const file=document.querySelector("#media").files[0];if(!file){status.textContent="Choose a media file to convert.";return}const format=document.querySelector('input[name="format"]:checked').value;const data=new FormData();data.append("media",file);data.append("format",format);button.disabled=true;status.textContent="Converting… please keep this page open.";try{const response=await fetch("/api/convert",{method:"POST",body:data});if(!response.ok){const err=await response.json();throw new Error(err.error||"Conversion failed.")}const blob=await response.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=file.name.replace(/\.[^.]+$/,"")+"."+format;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);status.textContent="Your converted file is ready."; }catch(e){status.textContent=e.message}finally{button.disabled=false}});
+</script></body></html>
